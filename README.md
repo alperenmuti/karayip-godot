@@ -31,8 +31,20 @@ Korsan olarak yüksel; para kazan, gemini/filonu büyüt, tayfanı yönet. **Öy
 - **Yükseltme:** gövde/top/yelken/ambar (Lv5) + 5 sınıf bayrak gemisi (Şalup → Kadırga-i Şah).
 - **Liman fethi** (devlet kurduktan sonra) + **fırtına/dalga** döngüsü + gündüz/gece.
 
-## ▶️ Çalıştırma
+## 📲 Telefona Kurulum (APK)
+Hazır APK **[Releases](https://github.com/alperenmuti/karayip-godot/releases)** bölümünde (`karayip-korsani.apk`, ~27 MB, arm64).
+1. Telefonundan Releases'e gir, APK'yı indir.
+2. "Bilinmeyen kaynaklara izin ver" deyip kur.
+3. Aç ve oyna. (Debug imzalı; Play Store dağıtımı için release keystore ile yeniden imzalanmalı.)
+
+## ▶️ Masaüstünde Çalıştırma
 Godot 4.7+ ile `project.godot`'u aç ve oynat (F5). Ana sahne: `scenes/Main.tscn`.
+
+## 🔨 APK Yeniden Üretme
+JDK 17 + Android SDK (build-tools;34.0.0, platforms;android-34) kurulu olmalı; Godot editör ayarlarında Android SDK/JDK yolları set edilir. Sonra:
+```
+godot --headless --export-debug "Android" build/karayip-korsani.apk
+```
 
 ## 📂 Yapı
 ```
