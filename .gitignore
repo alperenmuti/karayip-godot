@@ -1,0 +1,12 @@
+# Godot 4 import cache & editor state
+.godot/
+# Exported binaries
+/build/
+*.apk
+*.aab
+export.cfg
+# OS
+.DS_Store
+Thumbs.db
+# Android keystore (gizli)
+*.keystore
