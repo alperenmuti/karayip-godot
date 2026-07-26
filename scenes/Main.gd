@@ -36,13 +36,23 @@ func _ready() -> void:
 func _auto_shot() -> void:
 	player.throttle_target = 0.8
 	await get_tree().create_timer(2.0).timeout
-	if "--menu" in OS.get_cmdline_user_args():
+	var a := OS.get_cmdline_user_args()
+	if "--flags" in a:
+		var nats := ["spain", "england", "france"]
+		for i in 3:
+			var s = ShipScript.new()
+			s.setup({"faction": "navy", "nation": nats[i], "class_idx": 1, "heading": PI * 0.5})
+			s.global_position = player.global_position + Vector2(-120 + i * 120, -150)
+			add_child(s)
+	if "--menu" in a:
 		hud.open_port(ports[0])
-	elif "--joy" in OS.get_cmdline_user_args():
+	elif "--map" in a:
+		hud.open_map()
+	elif "--joy" in a:
 		hud._joy._start(-1, Vector2(340, 1380))
 		hud._joy._drag(Vector2(470, 1180))
 		player.fire_broadside(-1)
-	else:
+	elif "--flags" not in a:
 		player.fire_broadside(1)
 	await get_tree().create_timer(0.5).timeout
 	var img := get_viewport().get_texture().get_image()

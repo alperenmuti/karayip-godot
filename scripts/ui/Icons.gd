@@ -12,6 +12,21 @@ static func draw(ci: CanvasItem, kind: String, c: Vector2, r: float, col: Color)
 		"anchor": _anchor(ci, c, r, col)
 		"wheel": _wheel(ci, c, r, col)
 		"crew": _crew(ci, c, r, col)
+		"compass": _compass(ci, c, r, col)
+
+static func _compass(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	ci.draw_arc(c, r, 0, TAU, 28, col, 3.0)
+	for i in 4:
+		var a := i * PI / 2
+		var d := Vector2(cos(a), sin(a))
+		ci.draw_line(c + d * r * 0.78, c + d * r, col, 2.0)
+	# kuzey iğnesi (dolu elmas, üst yarı vurgulu)
+	ci.draw_colored_polygon(PackedVector2Array([
+		c + Vector2(0, -r * 0.72), c + Vector2(r * 0.2, 0), c + Vector2(-r * 0.2, 0)
+	]), col)
+	ci.draw_colored_polygon(PackedVector2Array([
+		c + Vector2(0, r * 0.72), c + Vector2(r * 0.2, 0), c + Vector2(-r * 0.2, 0)
+	]), col.darkened(0.4))
 
 static func _coin(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	ci.draw_circle(c, r, col.darkened(0.25))

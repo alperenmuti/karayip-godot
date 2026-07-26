@@ -166,7 +166,7 @@ func _draw_body() -> void:
 		col = col.darkened(0.3)
 	_body.draw_colored_polygon(_hull_pts(L, W), col)
 	_body.draw_colored_polygon(_hull_pts(L * 0.82, W * 0.62), _hull_color.lightened(0.18))
-	_body.draw_rect(Rect2(-W * 0.7, L * 0.55, W * 1.4, 6), Game.NATIONS[nation].color)
+	_draw_flag(L, W)
 	var sail_open := 0.3 + 0.7 * throttle
 	for my in [-0.42, 0.16]:
 		var mc := Vector2(0, L * my)
@@ -193,6 +193,33 @@ func _hull_pts(L: float, W: float) -> PackedVector2Array:
 		Vector2(0, -L), Vector2(W, -L * 0.4), Vector2(W, L * 0.6),
 		Vector2(W * 0.5, L), Vector2(-W * 0.5, L), Vector2(-W, L * 0.6), Vector2(-W, -L * 0.4),
 	])
+
+## Ulus bayrağı (ensign) — geminin kıçında. Ulusu bununla ayırt edilir.
+func _draw_flag(L: float, W: float) -> void:
+	var fw := W * 2.1
+	var fh := W * 1.35
+	var x0 := -fw * 0.5
+	var y0 := L * 0.5
+	var white := Color("f4f1ea")
+	# gönder
+	_body.draw_line(Vector2(0, L * 0.42), Vector2(0, y0 + fh + 4), Color("22160c"), 2.5)
+	match nation:
+		"spain":
+			_body.draw_rect(Rect2(x0, y0, fw, fh), Color("c7382e"))
+			_body.draw_rect(Rect2(x0, y0 + fh * 0.30, fw, fh * 0.40), Color("f0c419"))
+		"england":
+			_body.draw_rect(Rect2(x0, y0, fw, fh), white)
+			_body.draw_rect(Rect2(x0, y0 + fh * 0.38, fw, fh * 0.24), Color("cf2b2b"))
+			_body.draw_rect(Rect2(-fw * 0.13, y0, fw * 0.26, fh), Color("cf2b2b"))
+		"france":
+			_body.draw_rect(Rect2(x0, y0, fw, fh), Color("28407e"))
+			_body.draw_rect(Rect2(x0, y0 + fh * 0.38, fw, fh * 0.24), white)
+			_body.draw_rect(Rect2(-fw * 0.13, y0, fw * 0.26, fh), white)
+		_:  # korsan — Jolly Roger
+			_body.draw_rect(Rect2(x0, y0, fw, fh), Color("121212"))
+			Icons.draw(_body, "skull", Vector2(0, y0 + fh * 0.5), fh * 0.34, Color("ececec"))
+	# ince çerçeve
+	_body.draw_rect(Rect2(x0, y0, fw, fh), Color(0, 0, 0, 0.35), false, 1.5)
 
 # =============== ATEŞ ===============
 func fire_broadside(side: int) -> bool:

@@ -15,7 +15,11 @@ var _day_lbl: Label
 var _fame_lbl: Label
 var _hull_bar: ProgressBar
 var _morale_bar: ProgressBar
-var _minimap: Control
+var _map_btn: Button
+var _map_panel: Panel
+var _map_view: Control
+var _map_tex: ImageTexture
+var _map_open := false
 var _joy: Control
 var _action_btn: Button
 var _panel: Panel
@@ -35,7 +39,8 @@ func _ready() -> void:
 	layer = 5
 	_main = get_parent()
 	_build_topbar()
-	_build_minimap()
+	_build_mapbutton()
+	_build_map()
 	_build_joystick()
 	_build_combat()
 	_build_panel()
@@ -123,37 +128,133 @@ func _bar(col: Color) -> ProgressBar:
 	b.add_theme_stylebox_override("background", bg)
 	return b
 
-# ================= MİNİ-HARİTA =================
-func _build_minimap() -> void:
-	_minimap = Control.new()
-	_minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_minimap.position = Vector2(-270, 210)
-	_minimap.size = Vector2(246, 246)
-	_minimap.draw.connect(_draw_minimap)
-	add_child(_minimap)
+# ================= HARİTA TUŞU + TAM HARİTA =================
+func _build_mapbutton() -> void:
+	_map_btn = _btn("", Pal.SEA_MID, 40)
+	_map_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_map_btn.position = Vector2(-290, 26)
+	_map_btn.size = Vector2(120, 120)
+	_map_btn.pressed.connect(open_map)
+	var ic := IconRect.new("compass", 78, Pal.BRASS)
+	ic.position = Vector2(21, 21)
+	_map_btn.add_child(ic)
+	add_child(_map_btn)
 
-func _draw_minimap() -> void:
-	var sz := _minimap.size
-	_minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.12, 0.2, 0.85))
-	_minimap.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.4, 0.5, 0.7), false, 3.0)
+func _build_map() -> void:
+	_map_panel = Panel.new()
+	_map_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Pal.BG
+	_map_panel.add_theme_stylebox_override("panel", sb)
+	_map_panel.visible = false
+	add_child(_map_panel)
+
+	var title := _lbl("Karayip Haritası", Pal.F_TITLE, Pal.BRASS)
+	title.position = Vector2(40, 44)
+	_map_panel.add_child(title)
+	var close := _btn("✕", Pal.SEA_MID, 52)
+	close.position = Vector2(1080 - 150, 40)
+	close.size = Vector2(110, 100)
+	close.pressed.connect(_close_map)
+	_map_panel.add_child(close)
+
+	_map_view = Control.new()
+	_map_view.position = Vector2(40, 180)
+	_map_view.size = Vector2(1000, 1200)
+	_map_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_map_view.draw.connect(_draw_map)
+	_map_panel.add_child(_map_view)
+
+func open_map() -> void:
+	if not _main or not is_instance_valid(_main.player):
+		return
+	_build_map_tex()
+	_map_open = true
+	_map_panel.visible = true
+	_map_panel.move_to_front()   # ateş butonları vs. üstünü kaplasın
+	_main.paused_menu = true
+
+func _close_map() -> void:
+	_map_open = false
+	_map_panel.visible = false
+	_main.paused_menu = false
+
+## Ulus bölge dokusu (Voronoi): her nokta en yakın limanın ulusuna boyanır.
+func _build_map_tex() -> void:
+	var world: Vector2 = _main.WORLD
+	var N := 100
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var sea := Color("0e2233")
+	for y in N:
+		for x in N:
+			var wp := Vector2((x + 0.5) / N, (y + 0.5) / N) * world
+			var best := INF
+			var owner := "spain"
+			var owned := false
+			for p in _main.ports:
+				if not is_instance_valid(p): continue
+				var d := wp.distance_squared_to(p.global_position)
+				if d < best:
+					best = d; owner = p.nation; owned = p.owned
+			var nc: Color = Game.NATIONS["pirate"].color if owned else Game.NATIONS[owner].color
+			img.set_pixel(x, y, nc.darkened(0.25).lerp(sea, 0.42))
+	_map_tex = ImageTexture.create_from_image(img)
+
+func _draw_map() -> void:
 	if not _main or not is_instance_valid(_main.player):
 		return
 	var world: Vector2 = _main.WORLD
-	var to_map := func(p: Vector2) -> Vector2: return p / world * sz
-	for p in _main.ports:
-		if is_instance_valid(p):
-			_minimap.draw_circle(to_map.call(p.global_position), 6.0, p.flag_color())
+	var mp := Vector2(1000, 1000)                       # harita karesi
+	var rect := Rect2(Vector2.ZERO, mp)
+	if _map_tex:
+		_map_view.draw_texture_rect(_map_tex, rect, false)
+	_map_view.draw_rect(rect, Pal.BORDER_HI, false, 3.0)
+	var font := ThemeDB.fallback_font
+	var to := func(wp: Vector2) -> Vector2: return wp / world * mp
+
+	# gemiler
 	for s in get_tree().get_nodes_in_group("ships"):
 		var ship := s as Ship
-		if not is_instance_valid(ship) or ship.dead:
+		if not is_instance_valid(ship) or ship.dead or ship == _main.player:
 			continue
-		var col := Color("f4d160")
-		if ship.faction == "navy": col = Color("d9583b")
+		var col := Color("cfd3da")
+		if ship.faction == "fleet": col = Pal.SUCCESS
 		elif ship.faction == "pirate": col = Color("c86bd6")
-		elif ship.faction == "merchant": col = Color("9fd4ff")
-		elif ship.faction == "fleet": col = Color("57c96a")
-		_minimap.draw_circle(to_map.call(ship.global_position), 4.0, col)
-	_minimap.draw_circle(to_map.call(_main.player.global_position), 7.0, Color.WHITE)
+		elif Game.NATIONS.has(ship.nation): col = Game.NATIONS[ship.nation].color
+		_map_view.draw_circle(to.call(ship.global_position), 5.0, col)
+
+	# limanlar + isim
+	for p in _main.ports:
+		if not is_instance_valid(p): continue
+		var pp := to.call(p.global_position)
+		_map_view.draw_circle(pp, 14, Color(0, 0, 0, 0.6))
+		_map_view.draw_circle(pp, 11, p.flag_color())
+		if p.owned:
+			Icons.draw(_map_view, "skull", pp, 8.0, Color.WHITE)
+		_map_view.draw_string(font, pp + Vector2(18, 9), p.pname, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Pal.PARCHMENT)
+
+	# oyuncu (ok)
+	var pl := to.call(_main.player.global_position)
+	var dir := Vector2(cos(_main.player.heading), sin(_main.player.heading))
+	var perp := dir.orthogonal()
+	var tri := PackedVector2Array([
+		pl + dir * 20, pl - dir * 12 + perp * 12, pl - dir * 12 - perp * 12
+	])
+	_map_view.draw_colored_polygon(tri, Color.WHITE)
+	_map_view.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color(0, 0, 0, 0.7), 2.5)
+
+	# lejant
+	var lx := 6.0
+	var ly := 1040.0
+	var items := [
+		[Game.NATIONS["spain"].color, "İspanya"], [Game.NATIONS["england"].color, "İngiltere"],
+		[Game.NATIONS["france"].color, "Fransa"], [Game.NATIONS["pirate"].color, "Korsan (sen)"],
+	]
+	for it in items:
+		_map_view.draw_rect(Rect2(lx, ly, 34, 34), it[0])
+		_map_view.draw_rect(Rect2(lx, ly, 34, 34), Color(0, 0, 0, 0.4), false, 2.0)
+		_map_view.draw_string(font, Vector2(lx + 46, ly + 28), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Pal.PARCHMENT_DIM)
+		ly += 46.0
 
 # ================= FLOATING JOYSTICK =================
 # Alt alanın tamamı hareket bölgesi: parmağını nereye koyarsan dümen orada belirir,
@@ -229,7 +330,7 @@ func _process(_d: float) -> void:
 		_hull_bar.value = clampf(_main.player.hp / maxf(1, _main.player.max_hp) * 100, 0, 100)
 	if _morale_bar:
 		_morale_bar.value = Game.morale
-	if _minimap: _minimap.queue_redraw()
+	if _map_open and _map_view: _map_view.queue_redraw()
 	if _action_btn:
 		if _plunder and is_instance_valid(_plunder):
 			_action_btn.visible = true
