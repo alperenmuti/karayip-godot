@@ -7,19 +7,18 @@ Tarihi Karayip'te (İspanya · İngiltere · Fransa) geçen, **kuşbakışı, mo
 ## 🎯 Amaç
 Korsan olarak yüksel; para kazan, gemini/filonu büyüt, tayfanı yönet. **Öylece fetih yok** — önce bir **devlet seviyesine** ulaş (para + gemi sınıfı + filo + fethedilmiş liman + şöhret + tayfa/moral koşulları), sonra **Bağımsızlık İlan Et**. Ardından düşman limanlarını fethet.
 
-## 📱 Kontroller
-- **Sol joystick:** yukarı-aşağı = yelken aç/topla, sağ-sol = dümen.
-- **◀ ATEŞ / ATEŞ ▶:** sol/sağ borda yaylım ateşi (otomatik nişan yardımı, geri tepme + ekran sarsıntısı).
+## 📱 Kontroller (dikey, dokunmatik-önce)
+- **Sol büyük joystick:** sağ-sol = dümen, yukarı-aşağı = **yelken aç/topla** (gaz). Dış yeşil yay = anlık yelken seviyesi.
+- **◀ İSKELE / SANCAK ▶:** sol/sağ borda yaylım ateşi (otomatik nişan yardımı, geri tepme + ekran sarsıntısı).
 - **🔥:** yangını söndür.
-- **Yeşil buton:** bağlama göre **Liman** / **Yağmala** / **Fethet**.
-- **≡:** Kaptanın Kamarası (Tayfa · Filo · Siyaset). Limanda: Pazar · Tersane · Meyhane.
-- **Masaüstü test:** W/S yelken · A/D dümen · Q/E borda · Space aksiyon.
+- **Yeşil buton (bağlamsal):** **Limana Gir** / **Yağmala** / **Fethet**.
+- **≡:** Kaptanın Kamarası (Tayfa · Filo · Siyaset). Limanda bottom-sheet: Pazar · Tersane · Meyhane.
+- **Masaüstü test:** A/D dümen · W/S yelken · Q/E borda · Space aksiyon.
 
-## ⚙️ Fizik (özel motor)
-- **Çok bileşenli dalga alanı** (`WaveField`, Gerstner benzeri) → yükseklik + eğim; gemiler dalgayla **yalpalar** (sahte-3D roll/pitch/heave).
-- **Rüzgâr yelken fiziği** (`Wind`): "point of sail" verim eğrisi — rüzgâra karşı (irons) yavaş, apaz hızlı; heel (yatma) + leeway (yana kayma).
-- **Atalet + omurga sürüklenmesi:** düşük ileri sürtünme, yüksek yanal sürtünme → gerçekçi dönüş/kayma; dümen otoritesi hıza bağlı.
-- **Vuruş hissi:** geri tepme, ekran sarsıntısı, hasar flash'ı, kıymık/enkaz parçacıkları, prosedürel ses (top/çarpma/sıçrama).
+## ⚙️ Fizik (özel motor, RÜZGÂR YOK)
+- **Çok bileşenli dalga alanı** (`WaveField`) → yükseklik + eğim; gemiler dalgayla **yalpalar** (sahte-3D roll/pitch/heave).
+- **Gaz + dümen:** yelken seviyesi ileri itişi belirler; **atalet + omurga sürüklenmesi** (düşük ileri, yüksek yanal sürtünme) → gerçekçi dönüş/kayma; dümen otoritesi hıza bağlı ("way on").
+- **Vuruş hissi:** geri tepme, ekran sarsıntısı, hasar flash'ı, kıymık/enkaz parçacıkları, prosedürel ses.
 - **Gemi parçalanması & batma:** enkaz + duman, gemi yana yatıp suya gömülür.
 - **Ateş/alev fiziği:** yangın gövdeyi yer, yeniden alevlenebilir; söndürülmezse batırır.
 
@@ -29,7 +28,7 @@ Korsan olarak yüksel; para kazan, gemini/filonu büyüt, tayfanı yönet. **Öy
 - **Tayfa mikro-yönetimi:** günlük erzak/rom tüketimi, maaş, **moral**; erzaksız/maaşsız kalırsan → **isyan**.
 - **Filo:** düşmanı %40 canın altına düşür → **Yağmala** ile filoya kat (maks 4; filo seni takip eder, savaşır).
 - **Yükseltme:** gövde/top/yelken/ambar (Lv5) + 5 sınıf bayrak gemisi (Şalup → Kadırga-i Şah).
-- **Liman fethi** (devlet kurduktan sonra) + **fırtına/dalga** döngüsü + gündüz/gece.
+- **Liman fethi** (devlet kurduktan sonra) + **fırtına** (dalgaları büyütür) + gündüz/gece.
 
 ## 📲 Telefona Kurulum (APK)
 Hazır APK **[Releases](https://github.com/alperenmuti/karayip-godot/releases)** bölümünde (`karayip-korsani.apk`, ~27 MB, arm64).

@@ -68,6 +68,7 @@ var day: int = 1
 var time_of_day: float = 0.30          # 0..1 (0.30 sabah)
 const DAY_LENGTH := 150.0              # bir gün = 150 sn
 var storm_timer: float = 220.0
+var storm: bool = false
 
 # ---------------------------------------------------
 func _ready() -> void:
@@ -95,26 +96,24 @@ func new_game() -> void:
 	day = 1
 	time_of_day = 0.30
 	storm_timer = 220.0
+	storm = false
 	for g in GOODS:
 		cargo[g.id] = 0
 	hull_hp = max_hull()
-	Wind.set_storm(false)
+	WaveField.set_storm(false)
 
 func _process(delta: float) -> void:
 	time_of_day += delta / DAY_LENGTH
 	if time_of_day >= 1.0:
 		time_of_day -= 1.0
 		_daily_tick()
-	# Fırtına döngüsü
+	# Fırtına döngüsü (sadece dalgalar büyür)
 	storm_timer -= delta
 	if storm_timer <= 0.0:
-		var was := Wind.storm
-		Wind.set_storm(not was)
-		storm_timer = randf_range(90.0, 200.0) if not was else randf_range(150.0, 280.0)
-		if not was:
-			notify.emit("⛈️ Fırtına yaklaşıyor! Dalgalar yükseliyor.", "bad")
-		else:
-			notify.emit("🌤️ Fırtına dindi.", "good")
+		storm = not storm
+		WaveField.set_storm(storm)
+		storm_timer = randf_range(150.0, 280.0) if storm else randf_range(120.0, 220.0)
+		notify.emit("⛈️ Fırtına! Dalgalar yükseliyor." if storm else "🌤️ Deniz sakinledi.", "bad" if storm else "good")
 
 # ================= TÜRETİLMİŞ İSTATİSTİKLER =================
 func ship_class() -> Dictionary:

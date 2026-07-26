@@ -1,5 +1,5 @@
 extends Node2D
-## Dünya kurucusu: deniz, kamera, oyuncu, limanlar, AI, efekt fabrikaları, gündüz/gece.
+## Dünya kurucusu (rüzgarsız, mobil-önce): deniz, yakın kamera, oyuncu, limanlar, AI, efektler.
 
 const ShipScript := preload("res://scenes/Ship.gd")
 const CannonballScript := preload("res://scenes/Cannonball.gd")
@@ -29,23 +29,22 @@ func _ready() -> void:
 	_spawn_player()
 	_build_day_night()
 	_build_hud()
-	if Game.has_save():
-		pass  # yükleme HUD ana menüsünden; şimdilik yeni oyun
 	Game.notify.connect(_on_notify)
 	if "--shot" in OS.get_cmdline_user_args():
 		_auto_shot()
 
 func _auto_shot() -> void:
-	# geliştirme yardımcısı: birkaç saniye sonra ekran görüntüsü alıp çıkar
-	player.sail_target = 0.8
-	await get_tree().create_timer(3.0).timeout
-	player.fire_broadside(1)
-	await get_tree().create_timer(0.4).timeout
+	player.throttle_target = 0.8
+	await get_tree().create_timer(2.0).timeout
+	if "--menu" in OS.get_cmdline_user_args():
+		hud.open_port(ports[0])
+	else:
+		player.fire_broadside(1)
+	await get_tree().create_timer(0.5).timeout
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("C:/Users/user/AppData/Local/Temp/claude/C--Users-user/c48cee7d-d125-4544-8703-382c0910a5c0/scratchpad/shot.png")
 	get_tree().quit()
 
-# ================= DENİZ =================
 func _build_sea() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = -10
@@ -59,10 +58,9 @@ func _build_sea() -> void:
 	sea_rect.material = mat
 	layer.add_child(sea_rect)
 
-# ================= KAMERA =================
 func _build_camera() -> void:
 	cam = Camera2D.new()
-	cam.zoom = Vector2(1.4, 1.4)
+	cam.zoom = Vector2(2.0, 2.0)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 6.0
 	add_child(cam)
@@ -70,9 +68,8 @@ func _build_camera() -> void:
 	add_to_group("camera")
 
 func add_shake(amount: float) -> void:
-	_shake = minf(_shake + amount, 30.0)
+	_shake = minf(_shake + amount, 34.0)
 
-# ================= DÜNYA =================
 func _build_world() -> void:
 	var names := {
 		"spain": ["Havana", "Cartagena", "San Juan", "Veracruz"],
@@ -86,14 +83,10 @@ func _build_world() -> void:
 	for nat in names:
 		for pn in names[nat]:
 			var ang := (float(i) / 10.0) * TAU + randf_range(-0.2, 0.2)
-			var rad := randf_range(1400, 2900)
-			var pos := WORLD * 0.5 + Vector2(cos(ang), sin(ang)) * rad
+			var rad := randf_range(1300, 2800)
 			var port = PortScript.new()
-			port.setup({
-				"name": pn, "nation": nat, "seed": i + 1,
-				"specialty": good_ids[i % good_ids.size()],
-			})
-			port.global_position = pos
+			port.setup({"name": pn, "nation": nat, "seed": i + 1, "specialty": good_ids[i % good_ids.size()]})
+			port.global_position = WORLD * 0.5 + Vector2(cos(ang), sin(ang)) * rad
 			add_child(port)
 			ports.append(port)
 			i += 1
@@ -104,20 +97,15 @@ func _spawn_player() -> void:
 	player.global_position = WORLD * 0.5
 	add_child(player)
 	player.died.connect(_on_player_died)
-	player.boarded_by_player.connect(func(_s): pass)
 
-# ================= GÜNDÜZ / GECE =================
 func _build_day_night() -> void:
 	day_tint = CanvasModulate.new()
 	add_child(day_tint)
 
 func _update_day_night() -> void:
 	var d := clampf(sin(Game.time_of_day * TAU - 1.2) * 0.5 + 0.6, 0.0, 1.0)
-	var night := Color(0.30, 0.36, 0.55)
-	var day := Color(1.0, 1.0, 0.98)
-	day_tint.color = night.lerp(day, d)
+	day_tint.color = Color(0.32, 0.38, 0.56).lerp(Color(1, 1, 0.98), d)
 
-# ================= HUD =================
 func _build_hud() -> void:
 	hud = HUDScript.new()
 	add_child(hud)
@@ -125,7 +113,6 @@ func _build_hud() -> void:
 	hud.action_pressed.connect(_on_action)
 	hud.douse_pressed.connect(func(): if player and not player.dead: player.douse_fire())
 
-# ================= DÖNGÜ =================
 func _process(delta: float) -> void:
 	_update_shader()
 	_update_day_night()
@@ -147,12 +134,10 @@ func _update_shader() -> void:
 	if not sea_rect or not sea_rect.material:
 		return
 	var m := sea_rect.material as ShaderMaterial
-	var vp := get_viewport().get_visible_rect().size
 	m.set_shader_parameter("cam_pos", cam.global_position)
-	m.set_shader_parameter("view_size", vp)
+	m.set_shader_parameter("view_size", get_viewport().get_visible_rect().size)
 	m.set_shader_parameter("zoom", 1.0 / cam.zoom.x)
 	m.set_shader_parameter("roughness", WaveField.roughness)
-	m.set_shader_parameter("wind_dir", Wind.toward)
 	m.set_shader_parameter("time_of_day", Game.time_of_day)
 
 func _update_camera(delta: float) -> void:
@@ -164,22 +149,16 @@ func _update_camera(delta: float) -> void:
 	else:
 		cam.offset = Vector2.ZERO
 
-# ================= OYUNCU KONTROLÜ =================
 func _control_player(delta: float) -> void:
 	if paused_menu:
-		player.sail_target = lerp(player.sail_target, 0.15, delta)
+		player.throttle_target = lerp(player.throttle_target, 0.1, delta)
 		return
 	var joy: Vector2 = hud.joy_vec if hud else Vector2.ZERO
-	# dümen
-	var helm := Input.get_axis("helm_left", "helm_right") + joy.x
-	player.rudder = clampf(helm, -1.0, 1.0)
-	# yelken (joystick yukarı = aç)
-	var sail_in := 0.0
-	if Input.is_action_pressed("sail_up"): sail_in += 1.0
-	if Input.is_action_pressed("sail_down"): sail_in -= 1.0
-	sail_in += -joy.y
-	player.sail_target = clampf(player.sail_target + sail_in * delta * 1.2, 0.0, 1.0)
-	# ateş (klavye)
+	player.rudder = clampf(joy.x + Input.get_axis("helm_left", "helm_right"), -1.0, 1.0)
+	var thr := -joy.y
+	if Input.is_action_pressed("sail_up"): thr += 1.0
+	if Input.is_action_pressed("sail_down"): thr -= 1.0
+	player.throttle_target = clampf(player.throttle_target + thr * delta * 1.3, 0.0, 1.0)
 	if Input.is_action_just_pressed("fire_left"): _on_fire(-1)
 	if Input.is_action_just_pressed("fire_right"): _on_fire(1)
 	if Input.is_action_just_pressed("action"): _on_action()
@@ -194,15 +173,14 @@ func _on_action() -> void:
 	elif _near_port:
 		hud.open_port(_near_port)
 
-# ================= ETKİLEŞİM =================
 func _check_interactions() -> void:
 	_near_port = null
 	for p in ports:
-		if is_instance_valid(p) and player.global_position.distance_to(p.global_position) < 180.0:
+		if is_instance_valid(p) and player.global_position.distance_to(p.global_position) < 260.0:
 			_near_port = p
 			break
 	_plunder_target = null
-	var best := 240.0
+	var best := 320.0
 	for s in get_tree().get_nodes_in_group("enemies"):
 		var ship := s as Ship
 		if not is_instance_valid(ship) or ship.dead or ship.sinking:
@@ -218,7 +196,6 @@ func _plunder(ship: Ship) -> void:
 	Game.add_gold(loot)
 	Game.add_fame(8)
 	AudioManager.play("coin")
-	# filoya katma şansı (yeterince sağlamsa)
 	if ship.hp > ship.max_hp * 0.2 and Game.fleet.size() < 4 and randf() < 0.6:
 		Game.add_to_fleet(ship.class_idx, ship.nation)
 		ship.faction = "fleet"
@@ -229,30 +206,21 @@ func _plunder(ship: Ship) -> void:
 	else:
 		Game.notify.emit("Gemi yağmalandı: +%d altın 💰" % loot, "good")
 		ship._begin_sink()
-	# ulus itibarı düşer
 	if Game.rep.has(ship.nation):
 		Game.change_rep(ship.nation, -6)
 
 func _maybe_spawn_ai() -> void:
-	var live := get_tree().get_nodes_in_group("ships").size()
-	if live > 14:
+	if get_tree().get_nodes_in_group("ships").size() > 14:
 		return
 	var roll := randf()
-	var faction := "merchant"
 	var nations := ["spain", "england", "france"]
 	var nat: String = nations[randi() % nations.size()]
-	if roll < 0.35:
-		faction = "navy"
-	elif roll < 0.55:
-		faction = "pirate"
-		nat = "pirate"
-	var cidx := 0
-	if faction == "navy": cidx = randi() % 4
-	elif faction == "merchant": cidx = randi() % 3
-	else: cidx = randi() % 3
+	var faction := "merchant"
+	if roll < 0.35: faction = "navy"
+	elif roll < 0.55: faction = "pirate"; nat = "pirate"
+	var cidx := randi() % (4 if faction == "navy" else 3)
 	var s = ShipScript.new()
 	s.setup({"faction": faction, "nation": nat, "class_idx": cidx})
-	# oyuncunun uzağında bir kenarda doğ
 	var edge := Vector2(randf_range(0, WORLD.x), randf_range(0, WORLD.y))
 	if player.global_position.distance_to(edge) < 900:
 		edge += (edge - player.global_position).normalized() * 1200
@@ -269,27 +237,26 @@ func spawn_cannonball(pos: Vector2, dir: Vector2, dmg: float, owner: Ship) -> vo
 	c.setup(pos, dir, dmg, owner)
 
 func spawn_muzzle(pos: Vector2, dir: Vector2) -> void:
-	_burst(pos, Color(1.0, 0.85, 0.4), 8, 140.0, 0.35, 10.0, 30.0, dir)
-	_burst(pos, Color(0.3, 0.3, 0.32, 0.7), 10, 50.0, 1.2, 16.0, 60.0, dir)
+	_burst(pos, Color(1.0, 0.85, 0.4), 10, 160.0, 0.35, 14.0, 30.0, dir)
+	_burst(pos, Color(0.3, 0.3, 0.32, 0.7), 12, 60.0, 1.2, 22.0, 60.0, dir)
 
 func spawn_splinters(pos: Vector2, dir: Vector2) -> void:
-	_burst(pos, Color(0.55, 0.38, 0.20), 14, 160.0, 0.7, 6.0, 55.0, dir)
+	_burst(pos, Color(0.55, 0.38, 0.20), 16, 180.0, 0.7, 9.0, 55.0, dir)
 
 func spawn_hit(pos: Vector2) -> void:
-	_burst(pos, Color(1.0, 0.7, 0.3), 10, 120.0, 0.3, 7.0, 180.0, Vector2.ZERO)
+	_burst(pos, Color(1.0, 0.7, 0.3), 12, 140.0, 0.3, 10.0, 180.0, Vector2.ZERO)
 
 func spawn_splash(pos: Vector2) -> void:
-	_burst(pos, Color(0.8, 0.9, 0.95, 0.9), 12, 100.0, 0.5, 8.0, 140.0, Vector2(0, -1))
+	_burst(pos, Color(0.8, 0.9, 0.95, 0.9), 14, 120.0, 0.5, 11.0, 140.0, Vector2(0, -1))
 	AudioManager.play("splash", -12.0, randf_range(0.9, 1.2))
 
 func spawn_debris(pos: Vector2, count: int) -> void:
-	_burst(pos, Color(0.5, 0.35, 0.18), count, 180.0, 1.6, 9.0, 120.0, Vector2.ZERO)
+	_burst(pos, Color(0.5, 0.35, 0.18), count, 200.0, 1.6, 13.0, 120.0, Vector2.ZERO)
 
 func spawn_explosion(pos: Vector2) -> void:
-	_burst(pos, Color(1.0, 0.6, 0.2), 26, 220.0, 0.9, 16.0, 150.0, Vector2.ZERO)
-	_burst(pos, Color(0.15, 0.15, 0.16, 0.7), 20, 90.0, 2.4, 26.0, 40.0, Vector2(0, -1))
+	_burst(pos, Color(1.0, 0.6, 0.2), 30, 240.0, 0.9, 22.0, 150.0, Vector2.ZERO)
+	_burst(pos, Color(0.15, 0.15, 0.16, 0.7), 22, 100.0, 2.4, 34.0, 40.0, Vector2(0, -1))
 
-## Tek-atış parçacık patlaması, ömür sonunda kendini siler.
 func _burst(pos: Vector2, col: Color, amount: int, speed: float, life: float, scale_px: float, grav: float, dir: Vector2) -> void:
 	var p := GPUParticles2D.new()
 	p.global_position = pos
@@ -323,7 +290,6 @@ func _burst(pos: Vector2, col: Color, amount: int, speed: float, life: float, sc
 	p.emitting = true
 	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)
 
-# ================= OLAYLAR =================
 func _on_player_died(_s: Ship) -> void:
 	if hud:
 		hud.show_game_over()

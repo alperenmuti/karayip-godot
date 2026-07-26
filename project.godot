@@ -1,12 +1,11 @@
-; Engine configuration file.
-; Karayip: Korsan İmparatorluğu — Godot 4.7, top-down 2D, mobile-first.
+; Karayip: Korsan İmparatorluğu — Godot 4.7, top-down 2D, DİKEY, mobil-önce.
 
 config_version=5
 
 [application]
 
 config/name="Karayip: Korsan İmparatorluğu"
-config/description="Tarihi Karayip'te kuşbakışı korsan-strateji. İspanya, İngiltere, Fransa. Fizik odaklı deniz savaşı + mikro yönetim."
+config/description="Dikey, mobil-önce korsan-strateji. Karayipler, 3 ulus, fizik odaklı deniz savaşı + mikro yönetim."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -15,14 +14,15 @@ boot_splash/show_image=false
 [autoload]
 
 Game="*res://autoload/Game.gd"
-Wind="*res://autoload/Wind.gd"
 WaveField="*res://autoload/WaveField.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 
 [display]
 
-window/size/viewport_width=720
-window/size/viewport_height=1280
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=432
+window/size/window_height_override=768
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation="portrait"
@@ -34,7 +34,6 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.05, 0.15, 0.28, 1)
-2d/snap/snap_2d_transforms_to_pixel=false
 
 [physics]
 
