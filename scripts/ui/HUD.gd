@@ -28,7 +28,7 @@ var _near_port: Port = null
 var _plunder: Ship = null
 
 const GOLD := Pal.BRASS
-const BG := Color(0.04, 0.086, 0.133, 0.94)
+const BG := Color(0.055, 0.067, 0.086, 0.96)
 var _scrim: ColorRect
 
 func _ready() -> void:
@@ -50,7 +50,11 @@ func _build_topbar() -> void:
 	var bar := Panel.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_bottom = 180
-	_style(bar, BG)
+	var barsb := StyleBoxFlat.new()
+	barsb.bg_color = BG
+	barsb.border_color = Pal.SEA_LINE
+	barsb.border_width_bottom = 2
+	bar.add_theme_stylebox_override("panel", barsb)
 	add_child(bar)
 
 	var chips := HBoxContainer.new()
@@ -62,10 +66,10 @@ func _build_topbar() -> void:
 	_fame_lbl = Label.new()
 	chips.add_child(_stat_chip("coin", Pal.BRASS, _gold_lbl))
 	chips.add_child(_stat_chip("sun", Pal.PARCHMENT, _day_lbl))
-	chips.add_child(_stat_chip("star", Color("9fd4ff"), _fame_lbl))
+	chips.add_child(_stat_chip("star", Pal.PARCHMENT_DIM, _fame_lbl))
 
 	# gövde barı (geniş)
-	_hull_bar = _bar(Color("d9583b"))
+	_hull_bar = _bar(Pal.HULL)
 	_hull_bar.position = Vector2(28, 96)
 	_hull_bar.size = Vector2(680, 34)
 	bar.add_child(_hull_bar)
@@ -73,7 +77,7 @@ func _build_topbar() -> void:
 	hl.position = Vector2(724, 94)
 	bar.add_child(hl)
 	# moral barı
-	_morale_bar = _bar(Color("57c96a"))
+	_morale_bar = _bar(Pal.MORALE)
 	_morale_bar.position = Vector2(28, 140)
 	_morale_bar.size = Vector2(680, 26)
 	bar.add_child(_morale_bar)
@@ -209,7 +213,9 @@ func _lbl(text: String, font: int, col: Color = Color.WHITE) -> Label:
 func _style(p: Control, col: Color) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = col
-	sb.set_corner_radius_all(18)
+	sb.set_corner_radius_all(Pal.R_MD)
+	sb.border_color = Pal.SEA_LINE
+	sb.set_border_width_all(2)
 	p.add_theme_stylebox_override("panel", sb)
 
 # ================= REFRESH =================
@@ -284,7 +290,7 @@ func _build_panel() -> void:
 	_panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel_title.custom_minimum_size = Vector2(800, 90)
 	head.add_child(_panel_title)
-	var close := _btn("✕", Color(0.4, 0.15, 0.15), 52)
+	var close := _btn("✕", Pal.SEA_MID, 52)
 	close.custom_minimum_size = Vector2(96, 96)
 	close.pressed.connect(_close_panel)
 	head.add_child(close)
@@ -316,7 +322,7 @@ func _show_panel(title: String, tabs: Array, start: int = 0) -> void:
 	for c in _panel_tabs.get_children(): c.queue_free()
 	for i in tabs.size():
 		var t = tabs[i]
-		var tb := _btn(t.name, Color(0.2, 0.4, 0.5) if i == start else Color(0.14, 0.24, 0.36), 38)
+		var tb := _btn(t.name, Pal.BRASS if i == start else Pal.SEA_DEEP, 38)
 		tb.custom_minimum_size = Vector2(0, 96)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
@@ -358,7 +364,7 @@ func _row(text: String, col: Color = Color.WHITE, font: int = 34) -> Label:
 	l.add_theme_color_override("font_color", col)
 	return l
 
-func _action_row(label: String, btn_text: String, cb: Callable, col: Color = Color(0.16, 0.34, 0.46)) -> HBoxContainer:
+func _action_row(label: String, btn_text: String, cb: Callable, col: Color = Pal.SEA_MID) -> HBoxContainer:
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 12)
 	var l := _row(label, Color.WHITE, 34)
@@ -386,14 +392,14 @@ func _build_market(c: VBoxContainer, port: Port) -> void:
 		var l := _row("%s\n%d 💰 · elde %d" % [g.name, price, have], Color.WHITE, 32)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
-		var buy := _btn("AL", Color(0.16, 0.34, 0.46), 32)
+		var buy := _btn("AL", Pal.BRASS, 32)
 		buy.custom_minimum_size = Vector2(130, 92)
 		buy.pressed.connect(func():
 			if Game.cargo_used() < Game.hold_cap() and Game.spend(price):
 				Game.cargo[g.id] = have + 1
 				AudioManager.play("coin"); _refresh(); _reopen_port())
 		r.add_child(buy)
-		var sell := _btn("SAT", Color(0.4, 0.3, 0.12), 32)
+		var sell := _btn("SAT", Pal.SEA_MID, 32)
 		sell.custom_minimum_size = Vector2(130, 92)
 		sell.pressed.connect(func():
 			if have > 0:
@@ -412,7 +418,7 @@ func _build_shipyard(c: VBoxContainer) -> void:
 			if Game.spend(cost):
 				Game.hull_hp = Game.max_hull()
 				if is_instance_valid(_main.player): _main.player.hp = Game.hull_hp
-				_refresh(); _reopen_port(), Color(0.16, 0.42, 0.22)))
+				_refresh(); _reopen_port(), Pal.SUCCESS))
 	var names := {"hull": "Gövde", "cannon": "Top", "sail": "Yelken", "hold": "Ambar"}
 	for kind in ["hull", "cannon", "sail", "hold"]:
 		var lv: int = Game.lvl[kind]
@@ -427,16 +433,16 @@ func _build_shipyard(c: VBoxContainer) -> void:
 			if Game.buy_next_class() and is_instance_valid(_main.player):
 				_main.player.max_hp = Game.max_hull(); _main.player.hp = Game.hull_hp
 				_main.player.cannons = Game.cannon_count(); _main.player.size_mult = float(Game.ship_class().size) * 2.2
-			_refresh(); _reopen_port(), Color(0.42, 0.2, 0.42)))
+			_refresh(); _reopen_port(), Pal.SEA_MID))
 
 func _build_tavern(c: VBoxContainer) -> void:
 	c.add_child(_row("Tayfa: %d / %d   ·   Moral: %d%%" % [Game.crew, Game.crew_cap(), int(Game.morale)], Color("9fd4ff"), 36))
 	c.add_child(_row("Erzak: %d gün · Rom: %d gün · Borç maaş: %d💰" % [int(Game.supplies), int(Game.rum), Game.wage_owed], Color.WHITE, 30))
 	c.add_child(_action_row("10 tayfa al", "120💰", func(): Game.hire_crew(10); _refresh(); _reopen_port()))
 	c.add_child(_action_row("10 gün erzak", "150💰", func(): Game.buy_supplies(10); _refresh(); _reopen_port()))
-	c.add_child(_action_row("5 gün rom", "110💰", func(): Game.buy_rum(5); _refresh(); _reopen_port(), Color(0.42, 0.25, 0.12)))
+	c.add_child(_action_row("5 gün rom", "110💰", func(): Game.buy_rum(5); _refresh(); _reopen_port(), Pal.SEA_MID))
 	if Game.wage_owed > 0:
-		c.add_child(_action_row("Maaşları öde", "%d💰" % Game.wage_owed, func(): Game.pay_wages(); _refresh(); _reopen_port(), Color(0.16, 0.42, 0.22)))
+		c.add_child(_action_row("Maaşları öde", "%d💰" % Game.wage_owed, func(): Game.pay_wages(); _refresh(); _reopen_port(), Pal.SUCCESS))
 
 func _build_crew(c: VBoxContainer) -> void:
 	c.add_child(_row("Tayfa: %d / %d" % [Game.crew, Game.crew_cap()], GOLD, 38))
@@ -482,7 +488,7 @@ func _build_politics(c: VBoxContainer) -> void:
 		c.add_child(_row("%s %s  (%s)" % ["✅" if r.done else "⛔", r.text, r.val], Color("57c96a") if r.done else Color("d9583b"), 31))
 	if req.ok:
 		c.add_child(_action_row("Tüm koşullar sağlandı!", "BAĞIMSIZLIK", func():
-			if Game.found_state("Karayip Kardeşliği"): _refresh(); _close_panel(), Color(0.5, 0.35, 0.1)))
+			if Game.found_state("Karayip Kardeşliği"): _refresh(); _close_panel(), Pal.BRASS))
 	else:
 		c.add_child(_row("Korsan olarak kafana göre fetih yok. Önce yüksel: para, filo, şöhret, güçlü bayrak gemisi. Koşullar tamamlanınca bağımsızlık ilan et.", Color("9fd4ff"), 30))
 
@@ -520,10 +526,10 @@ func _build_toast() -> void:
 
 func toast(text: String, kind: String = "info") -> void:
 	var p := Panel.new()
-	var col := Color(0.1, 0.18, 0.28, 0.95)
-	if kind == "good": col = Color(0.1, 0.3, 0.16, 0.96)
-	elif kind == "bad": col = Color(0.34, 0.12, 0.12, 0.96)
-	elif kind == "epic": col = Color(0.34, 0.26, 0.06, 0.97)
+	var col := Color(0.09, 0.10, 0.13, 0.97)
+	if kind == "good": col = Color(0.09, 0.18, 0.13, 0.97)
+	elif kind == "bad": col = Color(0.20, 0.10, 0.09, 0.97)
+	elif kind == "epic": col = Color(0.19, 0.15, 0.07, 0.97)
 	_style(p, col)
 	p.custom_minimum_size = Vector2(920, 110)
 	var l := _row(text, Color.WHITE, 36)
@@ -563,7 +569,7 @@ func _build_gameover() -> void:
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.custom_minimum_size = Vector2(720, 0)
 	v.add_child(s)
-	var b := _btn("YENİDEN BAŞLA", Color(0.16, 0.42, 0.22), 48)
+	var b := _btn("YENİDEN BAŞLA", Pal.BRASS, 48)
 	b.custom_minimum_size = Vector2(520, 130)
 	b.pressed.connect(func():
 		Game.new_game()

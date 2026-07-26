@@ -64,17 +64,17 @@ func _build_menu() -> void:
 	v.add_child(descwrap)
 
 	v.add_child(_spacer(20))
-	var start := _button("⚓  BAŞLA", Color(0.14, 0.44, 0.24), 56)
+	var start := _button("BAŞLA", Pal.BRASS, 56)
 	start.custom_minimum_size = Vector2(620, 150)
 	start.pressed.connect(_start_game)
 	v.add_child(_center(start))
 
-	var howto := _button("❔  NASIL OYNANIR", Color(0.16, 0.3, 0.46), 42)
+	var howto := _button("NASIL OYNANIR", Pal.SEA_MID, 42)
 	howto.custom_minimum_size = Vector2(620, 120)
 	howto.pressed.connect(func(): _howto.visible = true)
 	v.add_child(_center(howto))
 
-	var quit := _button("🚪  ÇIKIŞ", Color(0.4, 0.16, 0.16), 40)
+	var quit := _button("ÇIKIŞ", Pal.SEA_MID, 40)
 	quit.custom_minimum_size = Vector2(620, 110)
 	quit.pressed.connect(func(): get_tree().quit())
 	v.add_child(_center(quit))
@@ -88,7 +88,7 @@ func _build_howto() -> void:
 	_howto = Panel.new()
 	_howto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.07, 0.12, 0.97)
+	sb.bg_color = Color(0.04, 0.05, 0.065, 0.98)
 	_howto.add_theme_stylebox_override("panel", sb)
 	_howto.visible = false
 	add_child(_howto)
@@ -109,7 +109,7 @@ func _build_howto() -> void:
 	v.add_child(_para("[b]Amaç:[/b] Düşmanı %40 canın altına düşür → yağmala/filoya kat. Yüksel, koşulları sağla, [color=#f4d160]bağımsızlık ilan et[/color], sonra limanları fethet."))
 
 	v.add_child(_spacer(20))
-	var close := _button("← GERİ", Color(0.16, 0.3, 0.46), 44)
+	var close := _button("← GERİ", Pal.SEA_MID, 44)
 	close.custom_minimum_size = Vector2(520, 120)
 	close.pressed.connect(func(): _howto.visible = false)
 	v.add_child(_center(close))
@@ -142,8 +142,10 @@ func _card(inner: Control, size: Vector2) -> Panel:
 	var p := Panel.new()
 	p.custom_minimum_size = size
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.1, 0.18, 0.7)
-	sb.set_corner_radius_all(20)
+	sb.bg_color = Color(0.086, 0.10, 0.13, 0.86)
+	sb.set_corner_radius_all(Pal.R_MD)
+	sb.border_color = Pal.SEA_LINE
+	sb.set_border_width_all(2)
 	sb.set_content_margin_all(24)
 	p.add_theme_stylebox_override("panel", sb)
 	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

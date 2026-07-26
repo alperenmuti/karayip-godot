@@ -1,34 +1,41 @@
 extends RefCounted
 class_name Pal
-## Nautical/korsan tasarım sistemi — tek doğruluk kaynağı (semantik token'lar).
-## Renk, tipografi ölçeği, boşluk ritmi (8px), köşe yarıçapı, elevation.
+## Tasarım sistemi — shadcn/neutral esinli: nötr koyu zemin, İNCE KENARLIK,
+## tek ölçülü amber vurgu, DÜZ yüzeyler, küçük yarıçap, minimal gölge.
+## (İsimler korundu; değerler nötr/profesyonel palete güncellendi.)
 
-# ---- RENK (semantik) ----
-const INK        := Color("0a1622")   # en koyu — durum çubuğu / sheet zemini
-const SEA_DEEP   := Color("0c2035")   # panel zemini
-const SEA_MID    := Color("15364f")   # yüzey / satır
-const SEA_LINE   := Color("2c4a63")   # kenar/ayraç
+# ---- Yüzeyler ----
+const BG        := Color("0a0c10")   # en arka (menü zemini)
+const INK       := Color("0e1116")   # durum çubuğu / sheet zemini
+const SEA_DEEP  := Color("161922")   # kart/panel (surface)
+const SEA_MID   := Color("1d212b")   # yükseltilmiş yüzey / ikincil buton
+const SEA_LINE  := Color("2b2f3a")   # İNCE KENARLIK (shadcn imzası)
+const BORDER_HI := Color("3a3f4b")   # belirgin kenarlık
 
-const PARCHMENT     := Color("ece0c8") # birincil metin (koyu üstünde)
-const PARCHMENT_DIM := Color("a99e86") # ikincil metin
-const INK_TEXT      := Color("0e1a26") # açık üstünde metin
+# ---- Metin ----
+const PARCHMENT     := Color("f1f2f5")  # birincil metin
+const PARCHMENT_DIM := Color("9aa1ad")  # ikincil (muted)
+const FAINT         := Color("6b7280")  # soluk
+const INK_TEXT      := Color("15100a")  # açık/vurgu üstünde koyu metin
 
-const BRASS      := Color("e8b24a")   # birincil vurgu (altın)
-const BRASS_DARK := Color("a9781f")
-const ROPE       := Color("cBA274")   # ikincil vurgu (halat/tan)
-const WOOD       := Color("5a3b22")
-const WOOD_LIGHT := Color("7a5230")
+# ---- Vurgu (tek, ölçülü — amber) ----
+const BRASS      := Color("d7a34a")   # birincil vurgu (altın/amber)
+const BRASS_DARK := Color("a97e2f")
+const ROPE       := Color("3a3f4b")   # grabber / nötr çizgi
+const WOOD       := Color("1d212b")   # (eski ahşap yüzey → nötr surface)
+const WOOD_LIGHT := Color("262b36")
 
-const DANGER       := Color("bf3f2b")  # ateş / negatif
-const DANGER_LIGHT := Color("e0654a")
-const SUCCESS      := Color("3f9a54")  # aksiyon / pozitif
-const SUCCESS_LIGHT:= Color("6fbf72")
-const INFO         := Color("3f7fb0")  # bilgi (mavi)
+# ---- Semantik durum ----
+const DANGER       := Color("c14539")
+const DANGER_LIGHT := Color("e0685a")
+const SUCCESS      := Color("3f9d5f")
+const SUCCESS_LIGHT:= Color("62b97e")
+const INFO         := Color("5486bd")
 
-const HULL   := Color("d9583b")        # gövde barı
-const MORALE := Color("57c96a")        # moral barı
+const HULL   := Color("c14539")
+const MORALE := Color("3f9d5f")
 
-# ---- TİPOGRAFİ ÖLÇEĞİ (1080 referans) ----
+# ---- Tipografi ölçeği (1080 referans) ----
 const F_XS   := 26
 const F_SM   := 30
 const F_MD   := 34
@@ -36,7 +43,7 @@ const F_LG   := 40
 const F_TITLE:= 52
 const F_HERO := 92
 
-# ---- BOŞLUK (8px ritmi) ----
+# ---- Boşluk (8px ritmi) ----
 const S1 := 8
 const S2 := 16
 const S3 := 24
@@ -44,27 +51,28 @@ const S4 := 32
 const S5 := 48
 const S6 := 64
 
-# ---- KÖŞE ----
-const R_SM := 12
-const R_MD := 20
-const R_LG := 28
+# ---- Köşe (küçük, shadcn) ----
+const R_SM := 10
+const R_MD := 14
+const R_LG := 18
 const R_PILL := 999
 
-# ---- ELEVATION (gölge ölçeği) ----
+# ---- Elevation (çok hafif) ----
 static func shadow(sb: StyleBoxFlat, level: int) -> void:
-	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
 	match level:
-		1: sb.shadow_size = 6;  sb.shadow_offset = Vector2(0, 4)
-		2: sb.shadow_size = 12; sb.shadow_offset = Vector2(0, 8)
-		3: sb.shadow_size = 20; sb.shadow_offset = Vector2(0, 12)
+		1: sb.shadow_size = 3; sb.shadow_offset = Vector2(0, 2)
+		2: sb.shadow_size = 6; sb.shadow_offset = Vector2(0, 3)
 		_: sb.shadow_size = 0
 
 static func panel(bg: Color, radius: int = R_MD, level: int = 0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
-	sb.corner_detail = 8
+	sb.corner_detail = 6
 	sb.anti_aliasing = true
+	sb.border_color = SEA_LINE
+	sb.set_border_width_all(2)
 	if level > 0:
 		shadow(sb, level)
 	return sb
