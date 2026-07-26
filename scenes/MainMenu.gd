@@ -50,9 +50,9 @@ func _build_menu() -> void:
 	v.add_theme_constant_override("separation", 26)
 	add_child(v)
 
-	v.add_child(_title("🏴‍☠️", 120))
-	v.add_child(_title("KARAYİP", 104, Color("f4d160")))
-	v.add_child(_title("Korsan İmparatorluğu", 50, Color("e8dcc0")))
+	v.add_child(_center(IconRect.new("skull", 176, Pal.PARCHMENT)))
+	v.add_child(_title("KARAYİP", 104, Pal.BRASS))
+	v.add_child(_title("Korsan İmparatorluğu", 50, Pal.PARCHMENT))
 
 	var desc := _para(
 		"Karayipler'de bir korsan kaptanısın. İspanya, İngiltere ve Fransa donanmaları, " +

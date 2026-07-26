@@ -27,8 +27,9 @@ var _gameover: Control
 var _near_port: Port = null
 var _plunder: Ship = null
 
-const GOLD := Color("f4d160")
-const BG := Color(0.05, 0.09, 0.16, 0.92)
+const GOLD := Pal.BRASS
+const BG := Color(0.04, 0.086, 0.133, 0.94)
+var _scrim: ColorRect
 
 func _ready() -> void:
 	layer = 5
@@ -53,15 +54,15 @@ func _build_topbar() -> void:
 	add_child(bar)
 
 	var chips := HBoxContainer.new()
-	chips.position = Vector2(28, 20)
-	chips.add_theme_constant_override("separation", 40)
+	chips.position = Vector2(Pal.S4, 22)
+	chips.add_theme_constant_override("separation", Pal.S5)
 	bar.add_child(chips)
-	_gold_lbl = _chip("💰", GOLD)
-	_day_lbl = _chip("📅", Color.WHITE)
-	_fame_lbl = _chip("⭐", Color("9fd4ff"))
-	chips.add_child(_gold_lbl)
-	chips.add_child(_day_lbl)
-	chips.add_child(_fame_lbl)
+	_gold_lbl = Label.new()
+	_day_lbl = Label.new()
+	_fame_lbl = Label.new()
+	chips.add_child(_stat_chip("coin", Pal.BRASS, _gold_lbl))
+	chips.add_child(_stat_chip("sun", Pal.PARCHMENT, _day_lbl))
+	chips.add_child(_stat_chip("star", Color("9fd4ff"), _fame_lbl))
 
 	# gövde barı (geniş)
 	_hull_bar = _bar(Color("d9583b"))
@@ -81,7 +82,7 @@ func _build_topbar() -> void:
 	bar.add_child(ml)
 
 	# menü butonu (büyük)
-	var menu := _btn("≡", Color(0.12, 0.2, 0.32), 60)
+	var menu := _btn("≡", Pal.SEA_MID, 60)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	menu.position = Vector2(-150, 26)
 	menu.custom_minimum_size = Vector2(120, 120)
@@ -89,14 +90,19 @@ func _build_topbar() -> void:
 	menu.pressed.connect(_open_main_menu)
 	add_child(menu)
 
-func _chip(icon: String, col: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", 46)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 5)
-	l.text = icon + " 0"
-	return l
+func _stat_chip(kind: String, col: Color, lbl: Label) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", Pal.S1 + 2)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(IconRect.new(kind, 46, col))
+	lbl.add_theme_font_size_override("font_size", 46)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.text = "0"
+	h.add_child(lbl)
+	return h
 
 func _bar(col: Color) -> ProgressBar:
 	var b := ProgressBar.new()
@@ -157,28 +163,31 @@ func _build_joystick() -> void:
 
 # ================= SAVAŞ KONTROLLERİ =================
 func _build_combat() -> void:
-	var port := _btn("◀ İSKELE", Color(0.5, 0.15, 0.12), 40)
+	var port := _btn("◀ İSKELE", Pal.DANGER, 40)
 	port.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	port.position = Vector2(-300, -600)
 	port.size = Vector2(270, 175)
 	port.pressed.connect(func(): fire_pressed.emit(-1))
 	add_child(port)
 
-	var star := _btn("SANCAK ▶", Color(0.5, 0.15, 0.12), 40)
+	var star := _btn("SANCAK ▶", Pal.DANGER, 40)
 	star.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	star.position = Vector2(-300, -410)
 	star.size = Vector2(270, 175)
 	star.pressed.connect(func(): fire_pressed.emit(1))
 	add_child(star)
 
-	var douse := _btn("🔥", Color(0.35, 0.28, 0.1), 56)
+	var douse := _btn("", Pal.WOOD, 56)
 	douse.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	douse.position = Vector2(-470, -410)
 	douse.size = Vector2(150, 150)
 	douse.pressed.connect(func(): douse_pressed.emit())
+	var flame := IconRect.new("flame", 88, Pal.DANGER_LIGHT)
+	flame.position = Vector2(31, 31)
+	douse.add_child(flame)
 	add_child(douse)
 
-	_action_btn = _btn("LİMAN", Color(0.16, 0.42, 0.22), 44)
+	_action_btn = _btn("LİMAN", Pal.SUCCESS, 44)
 	_action_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_action_btn.position = Vector2(-230, -230)
 	_action_btn.size = Vector2(460, 130)
@@ -205,9 +214,9 @@ func _style(p: Control, col: Color) -> void:
 
 # ================= REFRESH =================
 func _refresh() -> void:
-	if _gold_lbl: _gold_lbl.text = "💰 %d" % Game.gold
-	if _day_lbl: _day_lbl.text = "📅 %d" % Game.day
-	if _fame_lbl: _fame_lbl.text = "⭐ %d" % Game.fame
+	if _gold_lbl: _gold_lbl.text = str(Game.gold)
+	if _day_lbl: _day_lbl.text = str(Game.day)
+	if _fame_lbl: _fame_lbl.text = str(Game.fame)
 
 func _process(_d: float) -> void:
 	if _hull_bar and is_instance_valid(_main.player):
@@ -231,16 +240,43 @@ func set_context(near_port, plunder_target) -> void:
 
 # ================= BOTTOM-SHEET MENÜ =================
 func _build_panel() -> void:
+	# scrim (modal karartma, tıklayınca kapanır)
+	_scrim = ColorRect.new()
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scrim.color = Color(0, 0, 0, 0.55)
+	_scrim.visible = false
+	_scrim.gui_input.connect(func(e):
+		if e is InputEventScreenTouch and e.pressed: _close_panel()
+		elif e is InputEventMouseButton and e.pressed: _close_panel())
+	add_child(_scrim)
+
 	_panel = Panel.new()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_panel.offset_top = -1560
 	_panel.offset_bottom = 0
-	_style(_panel, Color(0.04, 0.07, 0.12, 0.99))
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Pal.INK
+	psb.corner_radius_top_left = 34
+	psb.corner_radius_top_right = 34
+	psb.corner_detail = 8
+	psb.border_color = Pal.SEA_LINE
+	psb.border_width_top = 2
+	_panel.add_theme_stylebox_override("panel", psb)
 	_panel.visible = false
 	add_child(_panel)
 
+	# grabber (sürükleme tutamağı)
+	var grab := Panel.new()
+	grab.position = Vector2((1080 - 120) * 0.5, 16)
+	grab.size = Vector2(120, 12)
+	var gsb := StyleBoxFlat.new()
+	gsb.bg_color = Pal.ROPE
+	gsb.set_corner_radius_all(6)
+	grab.add_theme_stylebox_override("panel", gsb)
+	_panel.add_child(grab)
+
 	var head := HBoxContainer.new()
-	head.position = Vector2(30, 26)
+	head.position = Vector2(30, 48)
 	head.size = Vector2(1020, 90)
 	head.add_theme_constant_override("separation", 16)
 	_panel.add_child(head)
@@ -254,14 +290,14 @@ func _build_panel() -> void:
 	head.add_child(close)
 
 	_panel_tabs = HBoxContainer.new()
-	_panel_tabs.position = Vector2(30, 140)
+	_panel_tabs.position = Vector2(30, 162)
 	_panel_tabs.size = Vector2(1020, 100)
 	_panel_tabs.add_theme_constant_override("separation", 14)
 	_panel.add_child(_panel_tabs)
 
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(30, 270)
-	scroll.size = Vector2(1020, 1260)
+	scroll.position = Vector2(30, 290)
+	scroll.size = Vector2(1020, 1230)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(scroll)
 	_panel_content = VBoxContainer.new()
@@ -271,6 +307,7 @@ func _build_panel() -> void:
 
 func _show_panel(title: String, tabs: Array, start: int = 0) -> void:
 	_main.paused_menu = true
+	if _scrim: _scrim.visible = true
 	_panel.visible = true
 	_panel.offset_top = -1560
 	var tw := create_tween()
@@ -290,6 +327,7 @@ func _show_panel(title: String, tabs: Array, start: int = 0) -> void:
 
 func _close_panel() -> void:
 	_panel.visible = false
+	if _scrim: _scrim.visible = false
 	_main.paused_menu = false
 
 func open_port(port: Port) -> void:

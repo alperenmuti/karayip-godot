@@ -29,21 +29,15 @@ static func make_button(text: String, col: Color, font: int = 44) -> Button:
 static func _sb(col: Color, pressed: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = col
-	sb.set_corner_radius_all(26)
+	sb.set_corner_radius_all(Pal.R_LG)
 	sb.corner_detail = 8
 	sb.anti_aliasing = true
-	# ince üst/yan aydınlık kenar (rim ışığı) + kalın koyu alt (bevel)
+	# ince üst aydınlık kenar (rim ışığı) — hafif 3B his
 	sb.border_color = col.lightened(0.5)
 	sb.border_width_top = 3
 	sb.border_width_left = 3
 	sb.border_width_right = 3
 	sb.border_width_bottom = 2
-	sb.set_content_margin_all(16)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	if pressed:
-		sb.shadow_size = 3
-		sb.shadow_offset = Vector2(0, 2)
-	else:
-		sb.shadow_size = 12
-		sb.shadow_offset = Vector2(0, 8)
+	sb.set_content_margin_all(Pal.S2)
+	Pal.shadow(sb, 1 if pressed else 2)
 	return sb
