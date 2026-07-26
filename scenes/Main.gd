@@ -38,6 +38,10 @@ func _auto_shot() -> void:
 	await get_tree().create_timer(2.0).timeout
 	if "--menu" in OS.get_cmdline_user_args():
 		hud.open_port(ports[0])
+	elif "--joy" in OS.get_cmdline_user_args():
+		hud._joy._start(-1, Vector2(340, 1380))
+		hud._joy._drag(Vector2(470, 1180))
+		player.fire_broadside(-1)
 	else:
 		player.fire_broadside(1)
 	await get_tree().create_timer(0.5).timeout
@@ -151,14 +155,26 @@ func _update_camera(delta: float) -> void:
 
 func _control_player(delta: float) -> void:
 	if paused_menu:
-		player.throttle_target = lerp(player.throttle_target, 0.1, delta)
+		player.throttle_target = lerp(player.throttle_target, 0.0, clampf(delta * 1.5, 0, 1))
 		return
 	var joy: Vector2 = hud.joy_vec if hud else Vector2.ZERO
-	player.rudder = clampf(joy.x + Input.get_axis("helm_left", "helm_right"), -1.0, 1.0)
-	var thr := -joy.y
-	if Input.is_action_pressed("sail_up"): thr += 1.0
-	if Input.is_action_pressed("sail_down"): thr -= 1.0
-	player.throttle_target = clampf(player.throttle_target + thr * delta * 1.3, 0.0, 1.0)
+	if joy.length() > 0.15:
+		# YÖN TABANLI: parmağın yönü = geminin gitmek istediği yön
+		var desired := joy.angle()
+		var diff := wrapf(desired - player.heading, -PI, PI)
+		player.rudder = clampf(diff * 2.4, -1.0, 1.0)
+		player.throttle_target = clampf(joy.length() * 1.25, 0.25, 1.0)
+	else:
+		# klavye (masaüstü) + bırakınca yavaşça yavaşla
+		var kb := Input.get_axis("helm_left", "helm_right")
+		player.rudder = kb
+		var t := 0.0
+		if Input.is_action_pressed("sail_up"): t += 1.0
+		if Input.is_action_pressed("sail_down"): t -= 1.0
+		if t != 0.0:
+			player.throttle_target = clampf(player.throttle_target + t * delta * 1.3, 0.0, 1.0)
+		else:
+			player.throttle_target = lerp(player.throttle_target, 0.0, clampf(delta * 0.8, 0, 1))
 	if Input.is_action_just_pressed("fire_left"): _on_fire(-1)
 	if Input.is_action_just_pressed("fire_right"): _on_fire(1)
 	if Input.is_action_just_pressed("action"): _on_action()

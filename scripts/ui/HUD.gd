@@ -145,12 +145,13 @@ func _draw_minimap() -> void:
 		_minimap.draw_circle(to_map.call(ship.global_position), 4.0, col)
 	_minimap.draw_circle(to_map.call(_main.player.global_position), 7.0, Color.WHITE)
 
-# ================= JOYSTICK (steer + gaz) =================
+# ================= FLOATING JOYSTICK =================
+# Alt alanın tamamı hareket bölgesi: parmağını nereye koyarsan dümen orada belirir,
+# gösterdiğin yöne gemi döner ve yol alır. Butonlar üstte kalır, kendi dokunuşlarını alır.
 func _build_joystick() -> void:
-	_joy = _JoyStick.new()
-	_joy.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_joy.position = Vector2(60, -440)
-	_joy.size = Vector2(380, 380)
+	_joy = _FloatJoy.new()
+	_joy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_joy.offset_top = 190   # üst durum çubuğunun altından başla
 	_joy.moved.connect(func(v): joy_vec = v)
 	add_child(_joy)
 
@@ -187,24 +188,7 @@ func _build_combat() -> void:
 
 # ================= BUTON / ETİKET STİL =================
 func _btn(text: String, col: Color, font: int = 40) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.add_theme_font_size_override("font_size", font)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	b.add_theme_constant_override("outline_size", 4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(22)
-	sb.border_color = col.lightened(0.35)
-	sb.set_border_width_all(3)
-	b.add_theme_stylebox_override("normal", sb)
-	var sp := sb.duplicate()
-	sp.bg_color = col.lightened(0.22)
-	b.add_theme_stylebox_override("pressed", sp)
-	b.add_theme_stylebox_override("hover", sb)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	return b
+	return UITheme.make_button(text, col, font)
 
 func _lbl(text: String, font: int, col: Color = Color.WHITE) -> Label:
 	var l := Label.new()
@@ -231,9 +215,6 @@ func _process(_d: float) -> void:
 	if _morale_bar:
 		_morale_bar.value = Game.morale
 	if _minimap: _minimap.queue_redraw()
-	if _joy and is_instance_valid(_main.player):
-		_joy.throttle = _main.player.throttle
-		_joy.queue_redraw()
 	if _action_btn:
 		if _plunder and is_instance_valid(_plunder):
 			_action_btn.visible = true
@@ -558,39 +539,44 @@ func show_game_over() -> void:
 	if sub:
 		sub.text = "Şöhret %d · Gün %d · Altın %d" % [Game.fame, Game.day, Game.gold]
 
-# ---------- İç sınıf: büyük joystick (steer + gaz göstergesi) ----------
-class _JoyStick extends Control:
+# ---------- İç sınıf: FLOATING joystick ----------
+# Dokunulan yerde belirir; parmağın yönü = geminin gideceği yön. Bırakınca kaybolur.
+class _FloatJoy extends Control:
 	signal moved(v: Vector2)
 	var _active := false
 	var _touch_id := -1
+	var _base := Vector2.ZERO
 	var _knob := Vector2.ZERO
-	var throttle := 0.0
-	var _r := 130.0
+	const R := 150.0
 
 	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
 		draw.connect(_redraw)
-		_r = size.x * 0.5 - 40.0
 
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventScreenTouch:
-			if e.pressed:
-				_active = true; _touch_id = e.index; _update(e.position)
-			elif e.index == _touch_id:
+			if e.pressed and not _active:
+				_start(e.index, e.position)
+			elif not e.pressed and e.index == _touch_id:
 				_release()
 		elif e is InputEventScreenDrag and _active and e.index == _touch_id:
-			_update(e.position)
+			_drag(e.position)
 		elif e is InputEventMouseButton:
-			if e.pressed: _active = true; _update(e.position)
+			if e.pressed: _start(-99, e.position)
 			else: _release()
 		elif e is InputEventMouseMotion and _active:
-			_update(e.position)
+			_drag(e.position)
 
-	func _update(pos: Vector2) -> void:
-		var off := pos - size * 0.5
-		if off.length() > _r:
-			off = off.normalized() * _r
+	func _start(id: int, pos: Vector2) -> void:
+		_active = true; _touch_id = id; _base = pos; _knob = Vector2.ZERO
+		moved.emit(Vector2.ZERO); queue_redraw()
+
+	func _drag(pos: Vector2) -> void:
+		var off := pos - _base
+		if off.length() > R:
+			off = off.normalized() * R
 		_knob = off
-		moved.emit(off / _r)
+		moved.emit(off / R)
 		queue_redraw()
 
 	func _release() -> void:
@@ -598,11 +584,15 @@ class _JoyStick extends Control:
 		moved.emit(Vector2.ZERO); queue_redraw()
 
 	func _redraw() -> void:
-		var c := size * 0.5
-		draw_circle(c, _r + 32, Color(0.08, 0.13, 0.22, 0.5))
-		# gaz (yelken) göstergesi: dış yay dolgusu
-		draw_arc(c, _r + 20, PI * 1.25, PI * 1.75, 24, Color(1, 1, 1, 0.22), 4.0)
-		draw_arc(c, _r + 20, PI * 1.25, PI * 1.25 + PI * 0.5 * throttle, 24, Color("57c96a"), 9.0)
-		draw_arc(c, _r + 32, 0, TAU, 40, Color(0.4, 0.5, 0.7, 0.55), 3.0)
-		draw_circle(c + _knob, 62, Color(0.28, 0.44, 0.6, 0.92))
-		draw_arc(c + _knob, 62, 0, TAU, 28, Color(0.7, 0.8, 0.95), 4.0)
+		if not _active:
+			return
+		draw_circle(_base, R + 26, Color(0.08, 0.13, 0.22, 0.42))
+		draw_arc(_base, R + 26, 0, TAU, 48, Color(0.45, 0.6, 0.85, 0.6), 4.0)
+		# yön oku
+		if _knob.length() > 12:
+			var dir := _knob.normalized()
+			var tip := _base + dir * (R + 14)
+			var perp := dir.orthogonal() * 22
+			draw_colored_polygon(PackedVector2Array([tip + dir * 24, tip + perp, tip - perp]), Color(0.6, 0.85, 1.0, 0.8))
+		draw_circle(_base + _knob, 70, Color(0.3, 0.5, 0.7, 0.9))
+		draw_arc(_base + _knob, 70, 0, TAU, 32, Color(0.75, 0.88, 1.0), 5.0)

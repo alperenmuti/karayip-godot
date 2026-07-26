@@ -6,7 +6,7 @@ config_version=5
 
 config/name="Karayip: Korsan İmparatorluğu"
 config/description="Dikey, mobil-önce korsan-strateji. Karayipler, 3 ulus, fizik odaklı deniz savaşı + mikro yönetim."
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 boot_splash/show_image=false
